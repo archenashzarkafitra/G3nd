@@ -226,7 +226,18 @@ func (fs *FileSelect) Selected() string {
 // Each filter must be a valid regular expression.
 func (fs *FileSelect) SetFileFilters(filter ...string) {
 
+	// Filters accumulate, but a caller that re-applies the same set (a settings reload,
+	// for example) must not grow the slice with duplicates: every extra pattern is
+	// evaluated per file in SetPath.
+	seen := make(map[string]bool, len(fs.fileFilters)+len(filter))
+	for _, f := range fs.fileFilters {
+		seen[f] = true
+	}
 	for _, f := range filter {
+		if f == "" || seen[f] {
+			continue
+		}
+		seen[f] = true
 		fs.fileFilters = append(fs.fileFilters, f)
 	}
 }
