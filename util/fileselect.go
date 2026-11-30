@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/g3n/engine/gui"
 	"github.com/g3n/engine/gui/assets/icon"
@@ -274,5 +275,5 @@ func (fi listFileInfo) Len() int      { return len(fi) }
 func (fi listFileInfo) Swap(i, j int) { fi[i], fi[j] = fi[j], fi[i] }
 func (fi listFileInfo) Less(i, j int) bool {
 
-	return fi[i].Name() < fi[j].Name()
+	return strings.ToLower(fi[i].Name()) < strings.ToLower(fi[j].Name())
 }
