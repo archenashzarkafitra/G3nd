@@ -217,7 +217,10 @@ func (fs *FileSelect) Selected() string {
 	if len(selist) == 0 {
 		return ""
 	}
-	label := selist[0].(*gui.ImageLabel)
+	label, ok := selist[0].(*gui.ImageLabel)
+	if !ok {
+		return ""
+	}
 	text := label.Text()
 	return filepath.Join(fs.path, text)
 }
