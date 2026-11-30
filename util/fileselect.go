@@ -140,13 +140,14 @@ func NewFileSelect(width, height float32) *FileSelect {
 	})
 	bc.Add(fs.bcan)
 
-	// Sets initial directory
+	// Sets initial directory. A process can be started in a directory that no longer
+	// exists (deleted while the shell was there), and panicking on start-up for that is
+	// worse than falling back to the working directory's parent entry.
 	path, err := os.Getwd()
 	if err != nil {
-		panic(err)
-	} else {
-		fs.SetPath(path)
+		path = "."
 	}
+	_ = fs.SetPath(path)
 	return fs
 }
 
@@ -232,15 +233,24 @@ func (fs *FileSelect) SetFileFilters(filter ...string) {
 
 func (fs *FileSelect) onSelect() {
 
-	// Get selected image label and its txt
-	sel := fs.list.Selected()[0]
-	label := sel.(*gui.ImageLabel)
+	// The list can be empty (a directory with no visible entries still holds "..",
+	// but the widget dispatches OnChange while it is being rebuilt), and the entry the
+	// user clicked may be gone by the time we stat it. Neither is a reason to kill the
+	// demo: an empty selection is ignored and a vanished file refreshes the listing.
+	selected := fs.list.Selected()
+	if len(selected) == 0 {
+		return
+	}
+	label, ok := selected[0].(*gui.ImageLabel)
+	if !ok {
+		return
+	}
 	text := label.Text()
 
 	// Checks if previous directory
 	if text == ".." {
 		dir, _ := filepath.Split(fs.pathLabel.Text())
-		fs.SetPath(filepath.Dir(dir))
+		_ = fs.SetPath(filepath.Dir(dir))
 		return
 	}
 
@@ -248,10 +258,12 @@ func (fs *FileSelect) onSelect() {
 	path := filepath.Join(fs.pathLabel.Text(), text)
 	s, err := os.Stat(path)
 	if err != nil {
-		panic(err)
+		// it disappeared between the Readdir and the click: show what is left
+		_ = fs.SetPath(fs.path)
+		return
 	}
 	if s.IsDir() {
-		fs.SetPath(path)
+		_ = fs.SetPath(path)
 	}
 }
 
